@@ -17,14 +17,14 @@
 # Dependabot refreshes the first FROM (the Rust builder); maintainers refresh
 # the later runtime digest with the command above during template updates.
 
-FROM rust:1.100.0-trixie@sha256:223cc32ddca8f3ee90c436dbc94b6b5f052ea7f9653c5201e9612f08ad7d21b8 AS rust-base
+FROM rust:1.100.1-trixie@sha256:81a87d0b3d296888fc77f27fa8cd09a17b211a77f029254cbd6e67d148ec4539 AS rust-base
 
 # Install the repository's requested components before exporting the toolchain
 # image or switching to the unprivileged builder.
-RUN rustup toolchain install 1.100.0 --profile minimal --no-self-update \
+RUN rustup toolchain install 1.100.1 --profile minimal --no-self-update \
       --component rustfmt --component clippy --component llvm-tools-preview && \
-    rustup default 1.100.0 && \
-    test "$(rustc --version | cut -d ' ' -f 2)" = 1.100.0
+    rustup default 1.100.1 && \
+    test "$(rustc --version | cut -d ' ' -f 2)" = 1.100.1
 
 ARG VERSION=0.0.0
 ARG BUILD_DATE=unknown
