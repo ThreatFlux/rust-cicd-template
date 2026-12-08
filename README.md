@@ -18,10 +18,9 @@
 
 A batteries-included template that encodes best practices for building, testing, securing, and shipping Rust applications. Uses **Rust 1.100.1** for development and retains **Rust 1.97.1** as the tested minimum, defaults to the **Rust 2024 edition**, and supports both single-crate projects and multi-crate workspaces.
 
-The Docker builder digest supplies rustup while the official Rust 1.100.1 image
-is pending. It installs and verifies 1.100.1 and removes the older compiler
-before any project build. Stable CI and all release targets also use 1.100.1;
-the 1.97.1 minimum-version checks and existing compatibility lanes remain intact.
+Both Dockerfiles use the pinned Rust 1.100.1 Trixie image and verify that
+toolchain before compiling. Stable CI and release builds also use 1.100.1,
+and the minimum-version checks exercise Rust 1.97.1.
 
 ## Table of Contents
 
