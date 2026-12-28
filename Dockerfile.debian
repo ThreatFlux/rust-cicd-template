@@ -57,10 +57,14 @@ WORKDIR /build
 
 ENV CARGO_HOME=/home/builder/.cargo
 ENV PATH="/home/builder/.cargo/bin:${PATH}"
+# The copied rust-toolchain.toml would otherwise make rustup download and use
+# its own version. Remove this once the base image and that file match again.
+ENV RUSTUP_TOOLCHAIN=1.100.1
 
 COPY --chown=builder:builder . .
 
 RUN rustc --version --verbose && cargo --version && \
+    test "$(rustc --version | cut -d ' ' -f 2)" = 1.100.1 && \
     if [ -n "${BINARY_PACKAGE}" ]; then \
       cargo build --locked --release -p "${BINARY_PACKAGE}" --bin "${BINARY_NAME}" --all-features; \
     else \
