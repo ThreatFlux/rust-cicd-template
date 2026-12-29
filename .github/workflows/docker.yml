@@ -12,7 +12,9 @@ on:
       - "Dockerfile"
       - "Dockerfile.debian"
       - ".dockerignore"
+      - "scripts/debian_variant.py"
       - "scripts/scan_image_platforms.py"
+      - "scripts/tests/test_debian_variant.py"
       - "scripts/tests/test_scan_image_platforms.py"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -315,13 +317,14 @@ jobs:
           version: v0.39.0
           driver-opts: image=moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
 
+      # No platforms entry: the image is built for the runner's own architecture,
+      # so the checks below can run it on arm64 runners without emulation.
       - name: Build and load
         if: steps.variant.outputs.present == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile.debian
-          platforms: linux/amd64
           load: true
           tags: debian-variant:check
           cache-from: type=gha,scope=debian
