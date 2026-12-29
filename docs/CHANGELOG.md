@@ -31,7 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Pull requests that touch the container inputs also build `Dockerfile.debian` and run it,
-  so the shell variant cannot break unseen while the default `Dockerfile` is selected
+  so the shell variant cannot break unseen while the default `Dockerfile` is selected;
+  projects that copied only `Dockerfile` skip the build
 
 ### Changed
 
