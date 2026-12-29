@@ -286,6 +286,50 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The build job covers only the selected Dockerfile. While that is the default,
+  # this job also builds and runs Dockerfile.debian, so a pull request cannot
+  # break the variant unseen. It never pushes.
+  build-debian:
+    name: Build Dockerfile.debian
+    if: github.event_name == 'pull_request' && vars.RUST_TEMPLATE_DOCKERFILE != 'Dockerfile.debian'
+    runs-on: ${{ vars.RUST_TEMPLATE_RUNNER_UBUNTU || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.0
+          driver-opts: image=moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
+
+      - name: Build and load
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile.debian
+          platforms: linux/amd64
+          load: true
+          tags: debian-variant:check
+          cache-from: type=gha,scope=debian
+          cache-to: type=gha,mode=max,scope=debian
+          build-args: |
+            BINARY_NAME=${{ env.BINARY_NAME }}
+            BINARY_PACKAGE=${{ env.BINARY_PACKAGE }}
+            SBOM_MANIFEST_PATH=${{ env.SBOM_MANIFEST_PATH }}
+            CLI_NAME=${{ env.CLI_NAME }}
+            EXTRA_BUILD_PACKAGES=${{ env.EXTRA_BUILD_PACKAGES }}
+            EXTRA_RUNTIME_PACKAGES=${{ env.EXTRA_RUNTIME_PACKAGES }}
+            APP_PORT=${{ env.APP_PORT }}
+
+      - name: Check the binary, the shell and the user
+        run: |
+          docker run --rm debian-variant:check --version
+          docker run --rm --entrypoint /bin/sh debian-variant:check -c 'exit 0'
+          test "$(docker run --rm --entrypoint /usr/bin/id debian-variant:check -u)" = 65532
+
   scan:
     name: Security Scan
     needs: build
