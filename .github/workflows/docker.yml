@@ -344,6 +344,22 @@ jobs:
           sarif_file: trivy-results.sarif
         if: always() && hashFiles('trivy-results.sarif') != ''
 
+      # The report above lists every HIGH and CRITICAL finding. Fail only when a
+      # fixed package exists, because the Debian base can carry flaws that have
+      # no fix yet.
+      - name: Reject fixable HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ github.event_name == 'pull_request' && format('{0}:scan', needs.build.outputs.image_name) || format('{0}/{1}@{2}', env.REGISTRY, needs.build.outputs.image_name, needs.build.outputs.digest) }}
+          version: v0.76.2
+          skip-setup-trivy: true
+          format: table
+          severity: CRITICAL,HIGH
+          vuln-type: os,library
+          scanners: vuln
+          ignore-unfixed: true
+          exit-code: "1"
+
   sign:
     name: Sign Container
     needs: [build, scan]
