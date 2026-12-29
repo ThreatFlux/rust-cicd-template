@@ -298,6 +298,10 @@ jobs:
     name: Build Dockerfile.debian
     if: github.event_name == 'pull_request' && vars.RUST_TEMPLATE_DOCKERFILE != 'Dockerfile.debian'
     runs-on: ${{ vars.RUST_TEMPLATE_RUNNER_UBUNTU || 'ubuntu-latest' }}
+    # A new push makes the older check of the same pull request pointless.
+    concurrency:
+      group: debian-variant-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
