@@ -214,11 +214,11 @@ The `docker.yml` workflow also runs for the tag (on a maintainer or App push, di
 | Step | Artifact |
 |------|----------|
 | Build | `linux/amd64` and `linux/arm64` image |
-| Scan | Trivy vulnerability scan |
+| Scan | Trivy vulnerability scan of both platforms; a HIGH or CRITICAL finding with a fix available stops signing and the `X.Y` and `X` tags, while the exact version and SHA tags are already pushed, unsigned |
 | Sign | Cosign keyless image signature on GHCR, and on Docker Hub when [Docker Hub publishing](#docker-hub-publishing) is on |
 | SBOM | SPDX image SBOM (workflow artifact) |
 | Push | `ghcr.io/threatflux/<image>` with semver tags (`1.2.3`, `1.2`, `1`) and the short SHA; the same image goes to `docker.io/<namespace>/<image>` only when [Docker Hub publishing](#docker-hub-publishing) is on |
-| Base toolchain tags | `ghcr.io/threatflux/rust-cicd-template:base-rust-1.100.1` (`base-rust-latest` on `main` only) |
+| Base toolchain tags | `ghcr.io/threatflux/rust-cicd-template:base-rust-1.101.0` (`base-rust-latest` on `main` only) |
 
 ### crates.io Publishing
 

@@ -17,14 +17,14 @@
 # Dependabot refreshes the first FROM (the Rust builder); maintainers refresh
 # the later runtime digest with the command above during template updates.
 
-FROM rust:1.100.1-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS rust-base
+FROM rust:1.101.0-trixie@sha256:5acc77a1b13f4770295cabb9bec92ad15fea1f773af2e468a26af954b2fb31be AS rust-base
 
 # Install the repository's requested components before exporting the toolchain
 # image or switching to the unprivileged builder.
-RUN rustup toolchain install 1.100.1 --profile minimal --no-self-update \
+RUN rustup toolchain install 1.101.0 --profile minimal --no-self-update \
       --component rustfmt --component clippy --component llvm-tools-preview && \
-    rustup default 1.100.1 && \
-    test "$(rustc --version | cut -d ' ' -f 2)" = 1.100.1
+    rustup default 1.101.0 && \
+    test "$(rustc --version | cut -d ' ' -f 2)" = 1.101.0
 
 ARG VERSION=0.0.0
 ARG BUILD_DATE=unknown
@@ -67,6 +67,7 @@ ENV PATH="/home/builder/.cargo/bin:${PATH}"
 COPY --chown=builder:builder . .
 
 RUN rustc --version --verbose && cargo --version && \
+    test "$(rustc --version | cut -d ' ' -f 2)" = 1.101.0 && \
     if [ -n "${BINARY_PACKAGE}" ]; then \
       cargo build --locked --release -p "${BINARY_PACKAGE}" --bin "${BINARY_NAME}" --all-features; \
     else \

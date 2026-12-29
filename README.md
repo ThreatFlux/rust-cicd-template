@@ -16,10 +16,10 @@
 
 ---
 
-A batteries-included template that encodes best practices for building, testing, securing, and shipping Rust applications. Uses **Rust 1.100.1** for development and retains **Rust 1.97.1** as the tested minimum, defaults to the **Rust 2024 edition**, and supports both single-crate projects and multi-crate workspaces.
+A batteries-included template that encodes best practices for building, testing, securing, and shipping Rust applications. Uses **Rust 1.101.0** for development and retains **Rust 1.97.1** as the tested minimum, defaults to the **Rust 2024 edition**, and supports both single-crate projects and multi-crate workspaces.
 
-Both Dockerfiles use the pinned Rust 1.100.1 Trixie image and verify that
-toolchain before compiling. Stable CI and release builds also use 1.100.1,
+Both Dockerfiles use the pinned Rust 1.101.0 Trixie image and verify that
+toolchain before compiling. Stable CI and release builds also use 1.101.0,
 and the minimum-version checks exercise Rust 1.97.1.
 
 ## Table of Contents
