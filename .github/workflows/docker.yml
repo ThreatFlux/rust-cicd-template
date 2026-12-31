@@ -302,6 +302,10 @@ jobs:
     concurrency:
       group: debian-variant-${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
+    env:
+      # Self-hosted runners can share a Docker daemon. The tag belongs to this run
+      # and attempt, so an overlapping job cannot replace the image under check.
+      IMAGE: debian-variant:${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -330,7 +334,7 @@ jobs:
           context: .
           file: ./Dockerfile.debian
           load: true
-          tags: debian-variant:check
+          tags: ${{ env.IMAGE }}
           cache-from: type=gha,scope=debian
           cache-to: type=gha,mode=max,scope=debian
           build-args: |
@@ -345,9 +349,14 @@ jobs:
       - name: Check the binary, the shell and the user
         if: steps.variant.outputs.present == 'true'
         run: |
-          docker run --rm debian-variant:check --version
-          docker run --rm --entrypoint /bin/sh debian-variant:check -c 'exit 0'
-          test "$(docker run --rm --entrypoint /usr/bin/id debian-variant:check -u)" = 65532
+          docker run --rm "$IMAGE" --version
+          docker run --rm --entrypoint /bin/sh "$IMAGE" -c 'exit 0'
+          test "$(docker run --rm --entrypoint /usr/bin/id "$IMAGE" -u)" = 65532
+
+      # A shared daemon would otherwise collect one image from every run.
+      - name: Remove the checked image
+        if: always() && steps.variant.outputs.present == 'true'
+        run: docker image rm --force "$IMAGE"
 
   scan:
     name: Security Scan
