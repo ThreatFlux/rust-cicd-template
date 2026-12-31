@@ -22,7 +22,7 @@
 ### How do I use this template?
 
 ```bash
-gh repo create my-project --template ThreatFlux/rust-cicd-template
+gh repo create my-project --private --clone --template ThreatFlux/rust-cicd-template
 cd my-project
 ```
 
@@ -30,7 +30,7 @@ Then follow the [Bootstrap Checklist](TEMPLATE_BOOTSTRAP_CHECKLIST.md) to replac
 
 ### Can I use this for a library crate instead of a binary?
 
-Yes. Remove the `[[bin]]` section from `Cargo.toml`, add a `[lib]` section, and delete or adapt the Dockerfile (libraries typically don't ship container images). The CI and security workflows work identically for libraries.
+Yes. `src/lib.rs` is already a library target. Remove the `[[bin]]` section from `Cargo.toml`, `src/main.rs` and `tests/cli_contract.rs`, then delete `docker.yml` and both Dockerfiles. `release.yml` packages a binary in its `build` job, so remove that job and the references to it. The `GITHUB_TOKEN` fallback in `auto-release.yml` also dispatches `docker.yml`, so drop it from that list. The CI and security workflows need no change.
 
 ### How do I add a new crate to a workspace?
 
@@ -41,29 +41,11 @@ Yes. Remove the `[[bin]]` section from `Cargo.toml`, add a `[lib]` section, and 
 
 ### Why does `make template-check` fail?
 
-It means unresolved placeholders still exist in your repo. Run:
-
-```bash
-grep -rn "PROJECT_NAME\|PROJECT_DESCRIPTION\|REPLACE_WITH\|YOUR_USERNAME\|TEMPLATE_GITHUB_OWNER" .
-```
-
-Replace every match, then re-run `make template-check`.
+Either a placeholder is left, or `README.md` has not been swapped for `README_TEMPLATE.md`. The output names each file and placeholder. Fix them, then re-run `make template-check`.
 
 ### How do I change the MSRV?
 
-The minimum supported Rust version is declared in nine places. Update all of them:
-
-- `Cargo.toml` → `rust-version`
-- `rust-toolchain.toml` → `channel`
-- `Makefile` → `RUST_MSRV`
-- `clippy.toml` → `msrv`
-- `.github/workflows/ci.yml` → MSRV job matrix
-- `.github/workflows/release.yml` → build toolchain
-- `.github/workflows/security.yml` → toolchain pin
-- `.github/workflows/auto-release.yml` → release automation toolchain
-- `Dockerfile` → `FROM rust:` tag
-
-See the [Configuration Reference](../README.md#configuration-reference) for details.
+Update every file in the MSRV table under [Rust Versions](../README.md#rust-versions), then run `make msrv`. The development toolchain in `rust-toolchain.toml`, the workflows and the Dockerfiles is a separate, newer version with its own table there.
 
 ### How do I skip crates.io publishing?
 
@@ -92,14 +74,14 @@ Delete the workflow file from `.github/workflows/`. If you remove `auto-release.
 
 Common causes:
 
-1. **Binary name mismatch** — ensure `BINARY_NAME` in the Makefile matches the `[[bin]]` name in `Cargo.toml`.
-2. **Missing system dependencies** — if your crate depends on system libraries (e.g., OpenSSL), add them to the Dockerfile's build stage.
-3. **Workspace path issues** — for workspaces, set `BINARY_PACKAGE` to the crate that owns the binary.
+1. **Binary name mismatch** — ensure `BINARY_NAME` in the Makefile, and the `RUST_TEMPLATE_BINARY_NAME` repository variable for CI, match the `[[bin]]` name in `Cargo.toml`.
+2. **Missing system dependencies** — if your crate depends on system libraries (e.g., OpenSSL), set the `RUST_TEMPLATE_EXTRA_BUILD_PACKAGES` repository variable, or pass `--build-arg EXTRA_BUILD_PACKAGES="..."` to a local `docker build`. If it also needs them at runtime, use `Dockerfile.debian` (see [Container Images](../README.md#container-images)).
+3. **Workspace path issues** — for workspaces, set `BINARY_PACKAGE` (`RUST_TEMPLATE_BINARY_PACKAGE` in CI) to the crate that owns the binary.
 
 ### How do I add code coverage badges?
 
 1. Enable Codecov or Coveralls for your repository.
-2. Add the secret (`CODECOV_TOKEN`) to your repo.
+2. Add the secret (`CODECOV_TOKEN`) to your repo, and a step to the `coverage` job in `ci.yml` that uploads `lcov.info`. The template only keeps the report as a workflow artifact.
 3. Add the badge to your README:
    ```markdown
    [![codecov](https://codecov.io/gh/ThreatFlux/PROJECT_NAME/branch/main/graph/badge.svg)](https://codecov.io/gh/ThreatFlux/PROJECT_NAME)

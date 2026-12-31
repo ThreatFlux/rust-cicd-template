@@ -8,7 +8,7 @@
 [![Rust](https://img.shields.io/badge/rust-1.97.1%2B-orange.svg)](https://www.rust-lang.org)
 [![GitHub release](https://img.shields.io/github/v/release/ThreatFlux/rust-cicd-template)](https://github.com/ThreatFlux/rust-cicd-template/releases)
 
-**Production-ready scaffolding for Rust projects — CI/CD, security, packaging, and governance out of the box.**
+**A starting point for Rust projects: CI/CD, security checks, packaging, and governance files.**
 
 [Quick Start](#quick-start) · [What's Included](#whats-included) · [Workflows](#workflows) · [Documentation](docs/)
 
@@ -16,11 +16,11 @@
 
 ---
 
-A batteries-included template that encodes best practices for building, testing, securing, and shipping Rust applications. Uses **Rust 1.101.0** for development and retains **Rust 1.97.1** as the tested minimum, defaults to the **Rust 2024 edition**, and supports both single-crate projects and multi-crate workspaces.
+A template for building, testing, securing, and shipping Rust applications. It uses the Rust 2024 edition and supports both single-crate projects and multi-crate workspaces.
 
-Both Dockerfiles use the pinned Rust 1.101.0 Trixie image and verify that
-toolchain before compiling. Stable CI and release builds also use 1.101.0,
-and the minimum-version checks exercise Rust 1.97.1.
+Development, release builds and both Dockerfiles use the toolchain pinned in
+[`rust-toolchain.toml`](rust-toolchain.toml). The minimum supported version is
+`rust-version` in [`Cargo.toml`](Cargo.toml), and CI checks both.
 
 ## Table of Contents
 
@@ -43,28 +43,34 @@ and the minimum-version checks exercise Rust 1.97.1.
 ### Generate a New Project
 
 ```bash
-gh repo create my-project --template ThreatFlux/rust-cicd-template
+gh repo create my-project --private --clone --template ThreatFlux/rust-cicd-template
 cd my-project
+mv README_TEMPLATE.md README.md
+```
 
-# Replace template placeholders and verify.
-make template-check
+Replace the placeholders listed under [Bootstrap Requirements](#bootstrap-requirements), then verify and install the local tooling:
 
-# Install local tooling and run the normal local checks.
+```bash
+make template-check   # fails until the README is swapped and no placeholder is left
 make dev-setup
 make fmt-check
 make lint
 ```
 
-After generating, replace `README.md` with `README_TEMPLATE.md`, then delete `README_TEMPLATE.md`. The `make template-check` target will fail until this handoff is complete.
+The [bootstrap checklist](docs/TEMPLATE_BOOTSTRAP_CHECKLIST.md) covers the rest, including which template-only documents to delete.
 
 ### Copy Into an Existing Project
 
 ```bash
-cp -r .github docs scripts .cargo \
-  Makefile Dockerfile deny.toml \
+cp -r .github scripts .cargo \
+  Makefile Dockerfile Dockerfile.debian .dockerignore deny.toml \
   .editorconfig .pre-commit-config.yaml clippy.toml rustfmt.toml rust-toolchain.toml \
   /path/to/your/project/
+mkdir -p /path/to/your/project/docs
+cp docs/RELEASING.md /path/to/your/project/docs/
 ```
+
+This overwrites files of the same name. `fuzz.yml` runs the harness in `fuzz/`, so delete that workflow unless you also adapt `fuzz/`. The other files in `docs/` describe this template and are not meant to be copied.
 
 <p align="right"><a href="#table-of-contents">back to top</a></p>
 
@@ -72,9 +78,10 @@ cp -r .github docs scripts .cargo \
 
 ### CI & Quality
 
-- Strict `rustfmt`, `clippy` (pedantic + nursery + cargo), doc tests, feature-combination checks, and MSRV validation
+- `rustfmt`, `clippy` (pedantic + nursery), doc tests, feature-combination checks, and MSRV validation
 - Code coverage via `cargo-llvm-cov` with LCOV output
 - Cross-platform test matrix (Linux, macOS, Windows)
+- A `cargo-fuzz` harness and campaign for the example library
 
 ### Security
 
@@ -85,7 +92,7 @@ cp -r .github docs scripts .cargo \
 
 ### Packaging & Release
 
-- Multi-platform release binaries (Linux x86_64/aarch64, macOS universal, Windows x86_64)
+- Release binaries for Linux (x86_64 gnu and musl, aarch64), macOS (arm64 and x86_64), and Windows (x86_64)
 - Docker build with Trivy scan, Cosign signing, and OCI image labels
 - Reviewed release PRs driven by [Conventional Commits](https://www.conventionalcommits.org/), then exact-commit tagging
 - crates.io publishing support
@@ -187,11 +194,12 @@ See [docs/TEMPLATE_BOOTSTRAP_CHECKLIST.md](docs/TEMPLATE_BOOTSTRAP_CHECKLIST.md)
 
 | Workflow | Purpose | Trigger |
 |----------|---------|---------|
-| [`ci.yml`](.github/workflows/ci.yml) | Format, lint, test, docs, coverage, MSRV, feature checks | Push, PR, weekly |
-| [`security.yml`](.github/workflows/security.yml) | Audit, deny, SBOM, secret scanning, Scorecard | Push, PR, weekly |
+| [`ci.yml`](.github/workflows/ci.yml) | Format, lint, test, docs, coverage, MSRV, feature checks | Push, PR, merge queue, weekly, manual |
+| [`security.yml`](.github/workflows/security.yml) | Audit, deny, SBOM, secret scanning, Scorecard | Push, PR, merge queue, weekly, manual |
+| [`fuzz.yml`](.github/workflows/fuzz.yml) | Fuzz the example library | Push, PR, weekly, manual |
 | [`release.yml`](.github/workflows/release.yml) | Build, package, publish, and attach release assets | Tags, manual |
-| [`auto-release.yml`](.github/workflows/auto-release.yml) | Propose a release PR, then tag its accepted main commit after exact push checks | CI + Security pass |
-| [`docker.yml`](.github/workflows/docker.yml) | Build, scan, sign, and SBOM container images | Push, PR, weekly |
+| [`auto-release.yml`](.github/workflows/auto-release.yml) | Propose a release PR, then tag its accepted main commit after exact push checks | CI + Security pass on `main`, weekly, manual |
+| [`docker.yml`](.github/workflows/docker.yml) | Build, scan, sign, and SBOM container images | Push to `main`, tags, PRs that touch the image inputs, weekly, manual |
 
 <p align="right"><a href="#table-of-contents">back to top</a></p>
 
@@ -219,21 +227,30 @@ make lint             # Hosted CI runs the broader suites
 
 ## Configuration Reference
 
-### MSRV Locations
+### Rust Versions
 
-The minimum supported Rust version is declared in these files and must stay in sync:
+The template pins two Rust versions. Each is declared in several files that must stay in sync.
+
+The minimum supported Rust version (MSRV):
 
 | File | Field |
 |------|-------|
 | `Cargo.toml` | `rust-version` |
-| `rust-toolchain.toml` | `channel` |
-| `Makefile` | `RUST_MSRV` |
 | `clippy.toml` | `msrv` |
-| `.github/workflows/ci.yml` | `RUST_STABLE_VERSION` |
-| `.github/workflows/release.yml` | `RUST_VERSION` |
-| `.github/workflows/security.yml` | `RUST_VERSION` |
-| `.github/workflows/auto-release.yml` | `RUST_VERSION` |
-| `Dockerfile` | `FROM rust:` tag |
+| `Makefile` | `RUST_MSRV` |
+| `.github/workflows/ci.yml` | `RUST_MSRV_VERSION`, and the name and `RUSTUP_TOOLCHAIN` of the `msrv` job |
+| `README.md` | Rust badge |
+
+The development, CI and release toolchain:
+
+| File | Field |
+|------|-------|
+| `rust-toolchain.toml` | `channel` |
+| `Makefile` | `RUST_TOOLCHAIN` |
+| `.github/workflows/ci.yml` | `RUST_STABLE_VERSION`, `RUSTUP_TOOLCHAIN`, and the `test` matrix |
+| `.github/workflows/release.yml` | `RUST_VERSION`, `RUSTUP_TOOLCHAIN` |
+| `.github/workflows/security.yml` | `RUST_VERSION`, `RUSTUP_TOOLCHAIN` in three jobs |
+| `Dockerfile`, `Dockerfile.debian` | `FROM rust:` tag and digest, and the version checks after it |
 
 ### Makefile Overrides
 
@@ -250,7 +267,7 @@ The minimum supported Rust version is declared in these files and must stay in s
 |---------|----------|
 | `DOCKER_REGISTRY` | Auto-derived from GitHub remote owner |
 | OCI image labels | Neutral defaults; overridable via build args |
-| `Base image tags` | Published base image tags: `base-rust-<channel>` and `base-rust-latest` |
+| Base image tags | `docker.yml` publishes the builder stage as `base-rust-<channel>` and `base-rust-latest` |
 
 ### Dependency Updates
 
@@ -260,11 +277,9 @@ grouped separately within Cargo and GitHub Actions.
 
 ### Container Images
 
-`Dockerfile` is the single source of truth for every ThreatFlux Rust repo that ships a
-binary, and is meant to stay **byte-identical across repos**. Everything repo-specific is a
-build ARG supplied by `docker.yml` from repository variables — so customize by setting a
-variable, never by editing the Dockerfile. A CI conformance job diffs each repo's copy
-against this one; a fork will fail it.
+Repository-specific values are build ARGs that `docker.yml` fills in from repository
+variables. Customize by setting a variable where one exists instead of editing the
+Dockerfile, so that later template updates stay easy to merge.
 
 The runtime is distroless (`gcr.io/distroless/cc-debian13:nonroot`, uid 65532, no shell or
 package manager), built from the Debian 13 (trixie) Rust image so the binary's glibc matches
@@ -279,7 +294,7 @@ Cosign keyless signing and keeps an SPDX SBOM. Docker Hub is opt-in: it is used 
 
 | Repository variable | Default | Purpose |
 |---------------------|---------|---------|
-| `RUST_TEMPLATE_BINARY_NAME` | repo name | Cargo `--bin` target to build |
+| `RUST_TEMPLATE_BINARY_NAME` | `rust-cicd-template` | Cargo `--bin` target to build; set it in every generated project |
 | `RUST_TEMPLATE_BINARY_PACKAGE` | _(empty)_ | Workspace member (`-p`), if any |
 | `RUST_TEMPLATE_CLI_NAME` | binary name | Friendly name symlinked next to `/usr/local/bin/app` |
 | `RUST_TEMPLATE_SBOM_MANIFEST_PATH` | `Cargo.toml` | Manifest handed to cargo-cyclonedx |
@@ -290,10 +305,12 @@ Cosign keyless signing and keeps an SPDX SBOM. Docker Hub is opt-in: it is used 
 | `RUST_TEMPLATE_PUBLISH_DOCKERHUB` | _(unset, off)_ | `true` also pushes and signs the image on Docker Hub; anything else publishes to GHCR only ([Docker Hub publishing](docs/RELEASING.md#docker-hub-publishing)) |
 | `RUST_TEMPLATE_DOCKERHUB_NAMESPACE` | `threatflux` | Docker Hub namespace, used only when Docker Hub publishing is on |
 
+`release.yml`, `security.yml` and `docker.yml` all read `RUST_TEMPLATE_BINARY_NAME`.
+
 The binary is installed at a fixed `/usr/local/bin/app` because exec-form `ENTRYPOINT` and
 `HEALTHCHECK` cannot expand build ARGs; `CLI_NAME` becomes a symlink beside it.
 
-**CLI contract.** The image `HEALTHCHECK` runs `app --version`, so every ThreatFlux binary
+**CLI contract.** The image `HEALTHCHECK` runs `app --version`, so every binary shipped in it
 must support `--version` (exit 0), `--help` (exit 0), and exit non-zero on an unrecognized
 argument. See `src/main.rs` for a dependency-free reference implementation.
 
@@ -372,6 +389,7 @@ make sbom             # Generate CycloneDX SBOM
 make docker-build     # Build Docker image
 make docs             # Build rustdoc
 make msrv             # Verify minimum supported Rust version
+make install-hooks    # Install git hooks for this worktree
 make clean            # Remove build artifacts
 ```
 
@@ -379,12 +397,12 @@ make clean            # Remove build artifacts
 
 ## Documentation
 
-This template ships a complete `docs/` directory that generated projects should adopt. Each document includes a comment block at the top explaining what makes a good version of that file.
+Most documents start with a comment block that explains what makes a good version of that file. [docs/README.md](docs/README.md) says which ones a generated project should adapt and which stay in this repository.
 
 | Document | Purpose |
 |----------|---------|
 | [docs/README.md](docs/README.md) | Documentation index and naming conventions |
-| [docs/README_STANDARDS.md](docs/README_STANDARDS.md) | README style guide — badges, TOC, diagrams, anti-patterns |
+| [docs/README_STANDARDS.md](docs/README_STANDARDS.md) | README style guide, and what does not belong in a repository |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | High-level codemap and design decisions |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Version history (Keep a Changelog format) |
 | [docs/RELEASING.md](docs/RELEASING.md) | Maintainer release runbook |

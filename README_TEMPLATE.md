@@ -17,7 +17,11 @@
 
 ---
 
-Replace every placeholder in this file, `Cargo.toml`, and `.github/CODEOWNERS`, then remove `README_TEMPLATE.md` and run `make template-check` before the first merge.
+<!--
+  Replace every placeholder in this file, Cargo.toml, and .github/CODEOWNERS,
+  set the Rust badge to rust-version from Cargo.toml, delete this comment, and
+  run `make template-check` before the first merge.
+-->
 
 ## Table of Contents
 
@@ -42,20 +46,16 @@ Replace every placeholder in this file, `Cargo.toml`, and `.github/CODEOWNERS`, 
 
 ## Installation
 
-Add this to your `Cargo.toml`:
-
-```toml
-[dependencies]
-PROJECT_NAME = "0.1.0"
+```bash
+cargo add PROJECT_NAME
 ```
 
 ### Feature Flags
 
 Keep this section only if the crate ships optional features.
 
-```toml
-[dependencies]
-PROJECT_NAME = { version = "0.1.0", features = ["feature1", "feature2"] }
+```bash
+cargo add PROJECT_NAME --features feature1,feature2
 ```
 
 | Feature | Default | Description |
@@ -113,7 +113,7 @@ If this repository is primarily a CLI or service, replace this section with the 
 
 ### Prerequisites
 
-- Rust 1.97.1 or later (development is pinned to Rust 1.101.0)
+- Rust through [rustup](https://rustup.rs), which installs the toolchain pinned in `rust-toolchain.toml`
 - Additional system dependencies if any
 
 ### Local Development Checks

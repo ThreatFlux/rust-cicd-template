@@ -4,9 +4,7 @@ This repository is a template. If you generate a new repository from it, replace
 
 ## Supported Versions
 
-| Version | Supported |
-| ------- | --------- |
-| 0.3.x   | :white_check_mark: |
+Security fixes go into the latest release.
 
 ## Reporting a Vulnerability
 
@@ -15,7 +13,7 @@ This repository is a template. If you generate a new repository from it, replace
 ### How to Report
 
 1. **Email**: Send details to security@threatflux.ai
-2. **GitHub Security Advisories**: Use your repository Security tab to report privately
+2. **GitHub Security Advisories**: Use the repository's Security tab to report privately
 
 ### What to Include
 

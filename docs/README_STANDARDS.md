@@ -1,13 +1,13 @@
 # ThreatFlux README Standards
 
-Best practices for README files across ThreatFlux repositories. Every public repository should follow these standards to provide a consistent, professional, and scannable experience.
+Best practices for README files across ThreatFlux repositories. Every public repository should follow them. Use judgment: a clear README does not need restructuring just to match this order.
 
 ## Required Sections
 
 Every README must include these sections in order:
 
 1. **Header block** — centered title, badge row, one-line description, quick navigation links
-2. **Table of contents** — linked section list for any README longer than one screen
+2. **Table of contents** — linked section list for any README over approximately 100 lines
 3. **Features** — bulleted list of primary capabilities
 4. **Installation / Quick Start** — copy-paste runnable commands
 5. **Usage** — at least one working code example
@@ -25,8 +25,11 @@ Place CI/status badges first (what users need most), then metadata badges:
 [![Crates.io](https://img.shields.io/crates/v/PROJECT.svg)](https://crates.io/crates/PROJECT)
 [![Documentation](https://docs.rs/PROJECT/badge.svg)](https://docs.rs/PROJECT)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/rust-1.97.1%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust](https://img.shields.io/badge/rust-MSRV%2B-orange.svg)](https://www.rust-lang.org)
 ```
+
+Replace `MSRV` with `rust-version` from `Cargo.toml`, not with the development toolchain.
+Leave out a badge that does not apply: no crates.io or docs.rs badge for a crate that is not published.
 
 Additional badges to consider:
 - Codecov or Coveralls for coverage
@@ -43,11 +46,11 @@ Use a centered `<div>` for the header to create visual hierarchy:
 
 # Project Name
 
-[![badges...](...)
+[![CI](https://github.com/ThreatFlux/PROJECT/actions/workflows/ci.yml/badge.svg)](https://github.com/ThreatFlux/PROJECT/actions/workflows/ci.yml)
 
 **One-line description of what this project does.**
 
-[Quick Start](#quick-start) · [Docs](#) · [Contributing](CONTRIBUTING.md)
+[Quick Start](#quick-start) · [Docs](docs/) · [Contributing](CONTRIBUTING.md)
 
 </div>
 ```
@@ -79,12 +82,12 @@ Add back-to-top links after each major section in long READMEs:
 
 Use [Mermaid](https://mermaid.js.org/) for architecture and flow diagrams when the project has multiple components or a non-trivial pipeline. Mermaid renders natively on GitHub without external image hosting.
 
-```markdown
+````markdown
 ```mermaid
 flowchart LR
     A[Input] --> B[Process] --> C[Output]
 ```
-```
+````
 
 For projects with a UI, include at least one screenshot or GIF demonstrating the primary workflow.
 
@@ -94,6 +97,13 @@ For projects with a UI, include at least one screenshot or GIF demonstrating the
 - Use fenced code blocks with language identifiers (`rust`, `bash`, `toml`).
 - Prefer complete, copy-paste-ready examples over fragments.
 - Test code examples in CI when possible (doc tests for Rust crates).
+
+## Versions
+
+Version numbers in prose go stale first. Prefer a form that does not need an update:
+
+- `cargo add PROJECT`, or a `major.minor` requirement, over an exact version.
+- A link to `Cargo.toml` for the MSRV and to `rust-toolchain.toml` for the development toolchain. Automation updates the toolchain files but not the documentation.
 
 ## Tables
 
@@ -128,16 +138,25 @@ Built and maintained by [ThreatFlux](https://github.com/ThreatFlux)
 11. UI project with no screenshots
 12. Excessive emojis that reduce professional tone
 
+## What Does Not Belong in a Repository
+
+Documentation describes the project as it is now. Do not commit point-in-time records:
+
+- plans, roadmaps, task lists and status reports (use issues and pull requests)
+- dated reviews, such as dependency, toolchain or modernization reviews
+- evidence dumps, such as build logs, test output, scan results and package listings (use workflow artifacts or the pull request)
+- working notes and generated summaries
+
+Git history, pull requests and the changelog keep that record. If such a document holds a fact that is still useful, such as why a version is held back or why an advisory does not apply, move that fact to `README.md`, `SECURITY.md`, `docs/ARCHITECTURE.md`, or a comment beside the code or configuration it explains.
+
 ## Template Files
 
-The following files are maintained in the [rust-cicd-template](https://github.com/ThreatFlux/rust-cicd-template):
+These files live only in the [rust-cicd-template](https://github.com/ThreatFlux/rust-cicd-template) repository. Do not keep copies in generated repositories. Link to the template's copy if a document needs one.
 
 | File | Purpose |
 |------|---------|
-| `README_TEMPLATE.md` | Starter README for generated projects |
-| `CONTRIBUTING.md` | Contributing guide |
-| `SECURITY.md` | Security policy |
-| `LICENSE` | MIT license |
-| `CODE_OF_CONDUCT.md` | Code of conduct |
-| `docs/TEMPLATE_BOOTSTRAP_CHECKLIST.md` | Post-generation setup checklist |
+| `README_TEMPLATE.md` | Starter README; becomes the generated project's `README.md` |
+| `docs/TEMPLATE_BOOTSTRAP_CHECKLIST.md` | Setup checklist; delete it when setup is done |
 | `docs/README_STANDARDS.md` | This document |
+
+Generated repositories keep and adapt `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and `LICENSE`.

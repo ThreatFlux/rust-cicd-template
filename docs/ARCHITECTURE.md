@@ -23,7 +23,7 @@
 
 ## Overview
 
-This repository is a GitHub template that generates production-ready Rust projects. It contains no runtime library code — its "architecture" is the set of interconnected configuration files, workflows, and scripts that together form the project scaffolding.
+This repository is a GitHub template for Rust projects. Its `src/` is a small example: an `add` function and a binary that shows the CLI contract the container image relies on. The rest is configuration files, workflows, and scripts.
 
 ## Component Map
 
@@ -36,7 +36,7 @@ flowchart TB
         RF[rustfmt.toml]
         EC[.editorconfig]
         DT[deny.toml]
-        DF[Dockerfile]
+        DF[Dockerfile, Dockerfile.debian]
         MK[Makefile]
     end
 
@@ -46,6 +46,7 @@ flowchart TB
         REL[release.yml]
         AUTO[auto-release.yml]
         DOCK[docker.yml]
+        FUZ[fuzz.yml]
     end
 
     subgraph Governance[".github/ + Root"]
@@ -61,7 +62,13 @@ flowchart TB
         TP[check_template_placeholders.py]
         RV[release_version.py]
         RN[release_notes.py]
+        VC[validate_release_candidate.py]
+        CP[container_publish_policy.py]
+        SI[scan_image_platforms.py]
+        DV[debian_variant.py]
     end
+
+    FZ["fuzz/"]
 
     subgraph Docs["docs/"]
         RS[README_STANDARDS.md]
@@ -77,9 +84,12 @@ flowchart TB
     CI -- pass --> AUTO
     SEC -- pass --> AUTO
     AUTO --> REL
-    TP --> MK
+    TP --> MK & CI
     RV --> AUTO & REL
     RN --> AUTO & REL
+    VC --> AUTO
+    CP & SI & DV --> DOCK
+    FZ --> FUZ
 ```
 
 ## Key Design Decisions
