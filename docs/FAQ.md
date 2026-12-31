@@ -45,7 +45,7 @@ Either a placeholder is left, or `README.md` has not been swapped for `README_TE
 
 ### How do I change the MSRV?
 
-Update every file in the MSRV table under [Rust Versions](../README.md#rust-versions), then run `make msrv`. The development toolchain in `rust-toolchain.toml`, the workflows and the Dockerfiles is a separate, newer version with its own table there.
+Update every file in the MSRV table under [Rust Versions](https://github.com/ThreatFlux/rust-cicd-template#rust-versions), then run `make msrv`. The development toolchain in `rust-toolchain.toml`, the workflows and the Dockerfiles is a separate, newer version with its own table there.
 
 ### How do I skip crates.io publishing?
 
@@ -75,7 +75,7 @@ Delete the workflow file from `.github/workflows/`. If you remove `auto-release.
 Common causes:
 
 1. **Binary name mismatch** — ensure `BINARY_NAME` in the Makefile, and the `RUST_TEMPLATE_BINARY_NAME` repository variable for CI, match the `[[bin]]` name in `Cargo.toml`.
-2. **Missing system dependencies** — if your crate depends on system libraries (e.g., OpenSSL), set the `RUST_TEMPLATE_EXTRA_BUILD_PACKAGES` repository variable, or pass `--build-arg EXTRA_BUILD_PACKAGES="..."` to a local `docker build`. If it also needs them at runtime, use `Dockerfile.debian` (see [Container Images](../README.md#container-images)).
+2. **Missing system dependencies** — if your crate depends on system libraries (e.g., OpenSSL), set the `RUST_TEMPLATE_EXTRA_BUILD_PACKAGES` repository variable, or pass `--build-arg EXTRA_BUILD_PACKAGES="..."` to a local `docker build`. If it also needs them at runtime, use `Dockerfile.debian` (see [Container Images](https://github.com/ThreatFlux/rust-cicd-template#container-images)).
 3. **Workspace path issues** — for workspaces, set `BINARY_PACKAGE` (`RUST_TEMPLATE_BINARY_PACKAGE` in CI) to the crate that owns the binary.
 
 ### How do I add code coverage badges?

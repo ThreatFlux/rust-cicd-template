@@ -16,7 +16,7 @@ Run this checklist immediately after generating a new repository from the templa
 4. Update `Cargo.toml`, package metadata, and any inherited org-specific defaults.
 5. Update `SECURITY.md` for the project: remove the note about the template, and replace the contact if the repository is not under ThreatFlux.
 6. Set the `RUST_TEMPLATE_BINARY_NAME` repository variable. The release and Docker workflows otherwise look for a binary named `rust-cicd-template`, and the SBOM carries that name.
-7. Empty `docs/CHANGELOG.md` down to its header and an `[Unreleased]` section, or start a root `CHANGELOG.md`. Release notes are taken from this file.
+7. Empty `docs/CHANGELOG.md` down to its header and an `[Unreleased]` section, or delete it and start a root `CHANGELOG.md`. Release notes are taken from either file, so the template's entries must not stay.
 8. Adapt `CONTRIBUTING.md`, `docs/README.md`, `docs/ARCHITECTURE.md` and `docs/FAQ.md` to the project, or delete the ones it does not need.
 9. Run `make template-check`.
 10. When setup is done, delete `docs/README_STANDARDS.md` and this checklist, and the links to them. They are maintained in the template repository.
@@ -152,7 +152,7 @@ make lint
 ```
 
 Development uses the toolchain pinned in `rust-toolchain.toml`. The minimum supported
-version is separate; [Rust Versions](../README.md#rust-versions) in the template's README
+version is separate; [Rust Versions](https://github.com/ThreatFlux/rust-cicd-template#rust-versions) in the template's README
 lists the files to keep aligned for each.
 The optional hooks still run broader local suites; GitHub runners perform the required
 tests, builds, coverage, generated-contract checks and security checks. Inspect their
