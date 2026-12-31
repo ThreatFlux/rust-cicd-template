@@ -239,7 +239,7 @@ The minimum supported Rust version (MSRV):
 | `clippy.toml` | `msrv` |
 | `Makefile` | `RUST_MSRV` |
 | `.github/workflows/ci.yml` | `RUST_MSRV_VERSION`, and the name and `RUSTUP_TOOLCHAIN` of the `msrv` job |
-| `README.md` | Rust badge |
+| `README.md`, and `README_TEMPLATE.md` in this template | Rust badge |
 
 The development, CI and release toolchain:
 
