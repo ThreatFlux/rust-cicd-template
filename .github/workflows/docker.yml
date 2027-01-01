@@ -12,7 +12,9 @@ on:
       - "Dockerfile"
       - "Dockerfile.debian"
       - ".dockerignore"
+      - "scripts/debian_variant.py"
       - "scripts/scan_image_platforms.py"
+      - "scripts/tests/test_debian_variant.py"
       - "scripts/tests/test_scan_image_platforms.py"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -161,8 +163,8 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          version: v0.39.0
-          driver-opts: image=moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
+          version: v0.39.1
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       - name: Validate the tag against the compiled package version
         env:
@@ -289,6 +291,73 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The build job covers only the selected Dockerfile. While that is the default,
+  # this job also builds and runs Dockerfile.debian, so a pull request cannot
+  # break the variant unseen. It never pushes.
+  build-debian:
+    name: Build Dockerfile.debian
+    if: github.event_name == 'pull_request' && vars.RUST_TEMPLATE_DOCKERFILE != 'Dockerfile.debian'
+    runs-on: ${{ vars.RUST_TEMPLATE_RUNNER_UBUNTU || 'ubuntu-latest' }}
+    # A new push makes the older check of the same pull request pointless.
+    concurrency:
+      group: debian-variant-${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      # Self-hosted runners can share a Docker daemon. The tag belongs to this run
+      # and attempt, so an overlapping job cannot replace the image under check.
+      IMAGE: debian-variant:${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Projects may copy only the default Dockerfile and have nothing to build
+      # here. In the template itself a missing variant is an error.
+      - name: Look for the variant
+        id: variant
+        run: python3 scripts/debian_variant.py
+
+      - name: Set up Docker Buildx
+        if: steps.variant.outputs.present == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.39.1
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+
+      # No platforms entry: the image is built for the runner's own architecture,
+      # so the checks below can run it on arm64 runners without emulation.
+      - name: Build and load
+        if: steps.variant.outputs.present == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile.debian
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha,scope=debian
+          cache-to: type=gha,mode=max,scope=debian
+          build-args: |
+            BINARY_NAME=${{ env.BINARY_NAME }}
+            BINARY_PACKAGE=${{ env.BINARY_PACKAGE }}
+            SBOM_MANIFEST_PATH=${{ env.SBOM_MANIFEST_PATH }}
+            CLI_NAME=${{ env.CLI_NAME }}
+            EXTRA_BUILD_PACKAGES=${{ env.EXTRA_BUILD_PACKAGES }}
+            EXTRA_RUNTIME_PACKAGES=${{ env.EXTRA_RUNTIME_PACKAGES }}
+            APP_PORT=${{ env.APP_PORT }}
+
+      - name: Check the binary, the shell and the user
+        if: steps.variant.outputs.present == 'true'
+        run: |
+          docker run --rm "$IMAGE" --version
+          docker run --rm --entrypoint /bin/sh "$IMAGE" -c 'exit 0'
+          test "$(docker run --rm --entrypoint /usr/bin/id "$IMAGE" -u)" = 65532
+
+      # A shared daemon would otherwise collect one image from every run.
+      - name: Remove the checked image
+        if: always() && steps.variant.outputs.present == 'true'
+        run: docker image rm --force "$IMAGE"
+
   scan:
     name: Security Scan
     needs: build
@@ -328,7 +397,7 @@ jobs:
       - name: Install Trivy
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
-          version: v0.76.2
+          version: v0.77.0
           cache: true
 
       # The signature and the promoted tags cover the whole multi-platform index,
@@ -429,7 +498,7 @@ jobs:
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.REGISTRY }}/${{ needs.build.outputs.image_name }}@${{ needs.build.outputs.digest }}
-          syft-version: v1.57.1
+          syft-version: v1.58.0
           artifact-name: sbom.spdx.json
           format: spdx-json
           # Release assets need contents: write; release.yml attaches the release SBOMs.
@@ -456,8 +525,8 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
-          version: v0.39.0
-          driver-opts: image=moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
+          version: v0.39.1
+          driver-opts: image=moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       - name: Log in to registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

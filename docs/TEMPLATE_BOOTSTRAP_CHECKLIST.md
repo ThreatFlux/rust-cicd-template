@@ -10,11 +10,16 @@ Run this checklist immediately after generating a new repository from the templa
    - `YOUR_USERNAME`
    - `PROJECT_REPOSITORY`
    - `TEMPLATE_GITHUB_OWNER`
-2. Replace `README.md` with `README_TEMPLATE.md`, then remove `README_TEMPLATE.md`.
+   - `REPLACE_WITH_REAL_API`
+2. Replace `README.md` with `README_TEMPLATE.md`: `mv README_TEMPLATE.md README.md`.
 3. Update `.github/CODEOWNERS`.
 4. Update `Cargo.toml`, package metadata, and any inherited org-specific defaults.
-5. Update `SECURITY.md` advisory links if the repository is not under ThreatFlux.
-6. Run `make template-check`.
+5. Update `SECURITY.md` for the project: remove the note about the template, and replace the contact if the repository is not under ThreatFlux.
+6. Set the `RUST_TEMPLATE_BINARY_NAME` repository variable. The release and Docker workflows otherwise look for a binary named `rust-cicd-template`, and the SBOM carries that name.
+7. Empty `docs/CHANGELOG.md` down to its header and an `[Unreleased]` section, or delete it and start a root `CHANGELOG.md`. Release notes are taken from either file, so the template's entries must not stay.
+8. Adapt `CONTRIBUTING.md`, `docs/README.md`, `docs/ARCHITECTURE.md` and `docs/FAQ.md` to the project, or delete the ones it does not need.
+9. Run `make template-check`.
+10. When setup is done, delete `docs/README_STANDARDS.md` and this checklist, and the links to them. They are maintained in the template repository.
 
 ## Reviewed Changes and Releases
 
@@ -58,11 +63,11 @@ Runner defaults:
 
 - CI, security, docker, auto-release, and release workflows use GitHub-hosted runners out of the box.
 - Only set runner repository variables if you need custom labels:
-- `RUST_TEMPLATE_RUNNER_UBUNTU`
-- `RUST_TEMPLATE_RUNNER_MACOS`
-- `RUST_TEMPLATE_RUNNER_WINDOWS`
-- `RUST_TEMPLATE_RUNNER_MACOS_ARM64`
-- `RUST_TEMPLATE_RUNNER_MACOS_X64`
+  - `RUST_TEMPLATE_RUNNER_UBUNTU`
+  - `RUST_TEMPLATE_RUNNER_MACOS`
+  - `RUST_TEMPLATE_RUNNER_WINDOWS`
+  - `RUST_TEMPLATE_RUNNER_MACOS_ARM64`
+  - `RUST_TEMPLATE_RUNNER_MACOS_X64`
 
 ## Fuzzing
 
@@ -146,8 +151,9 @@ make fmt-check
 make lint
 ```
 
-Development uses the pinned Rust 1.101.0 toolchain. The default package MSRV is
-1.97.1; keep `Cargo.toml`, `Makefile` and the CI MSRV job aligned when changing it.
+Development uses the toolchain pinned in `rust-toolchain.toml`. The minimum supported
+version is separate; [Rust Versions](https://github.com/ThreatFlux/rust-cicd-template#rust-versions) in the template's README
+lists the files to keep aligned for each.
 The optional hooks still run broader local suites; GitHub runners perform the required
 tests, builds, coverage, generated-contract checks and security checks. Inspect their
 results on the exact pushed commit before merging or claiming a release is ready.
